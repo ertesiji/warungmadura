@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#132035" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Warung Madura Simulator: Buka 24 Jam!</title>
+  <link id="pwa-manifest" rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg-night: #132035;
+      --gold: #F7B928;
+      --gold-dark: #D4940B;
+      --red: #D94136;
+      --red-dark: #A6261E;
+      --green: #10B981;
+      --green-dark: #059669;
+      --cream: #FFF8E7;
+      --cream-dark: #F3E5C2;
+      --wood: #4A2E19;
+      --wood-light: #7A4B2A;
+      --text: #2C1A0E;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b121e;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 920px;
+      background: var(--bg-night);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0,0,0,0.7);
+    }
+
+    /* ASSET IMAGE SUPPORT (WITH EMOJI FALLBACK) */
+    .asset-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+    }
+    .item-icon .asset-img {
+      width: 34px;
+      height: 34px;
+    }
+    .avatar-circle {
+      overflow: hidden;
+      padding: 2px;
+    }
+    .cak-mad-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      object-fit: cover;
+    }
+
+    /* SKY / PHASE TRANSITIONS */
+    .phase-pagi { --sky-top: #38bdf8; --sky-bot: #bae6fd; --warung-glow: rgba(255,248,220,0.2); }
+    .phase-siang { --sky-top: #0284c7; --sky-bot: #7dd3fc; --warung-glow: rgba(255,255,255,0.1); }
+    .phase-sore { --sky-top: #c2410c; --sky-bot: #fdba74; --warung-glow: rgba(247,185,40,0.35); }
+    .phase-malam { --sky-top: #0f172a; --sky-bot: #1e293b; --warung-glow: rgba(247,185,40,0.55); }
+    .phase-dinihari { --sky-top: #090d16; --sky-bot: #1e1b4b; --warung-glow: rgba(217,65,54,0.65); }
+
+    /* TOP HUD */
+    #hud {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #fff;
+      padding: calc(env(safe-area-inset-top, 6px) + 6px) 10px 6px;
+      border-bottom: 3px solid var(--gold);
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-time {
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .phase-dinihari .badge-time {
+      animation: pulseRed 0.9s infinite;
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { transform: scale(1); background: var(--red); }
+      50% { transform: scale(1.05); background: #ef4444; }
+    }
+
+    .stats-mid {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+
+    .cash-pill {
+      background: rgba(16,185,129,0.2);
+      border: 1.5px solid var(--green);
+      color: #6ee7b7;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .rep-pill {
+      background: rgba(247,185,40,0.2);
+      border: 1.5px solid var(--gold);
+      color: #fde68a;
+      padding: 3px 7px;
+      border-radius: 8px;
+      font-size: 11.5px;
+    }
+
+    .hud-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: #334155;
+      color: #fff;
+      border: 1.5px solid #64748b;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.9); }
+
+    .stamina-wrap {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stamina-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .stamina-bar-bg {
+      flex: 1;
+      height: 10px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+
+    .stamina-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .mini-ad-btn {
+      background: var(--gold);
+      color: var(--wood);
+      border: none;
+      border-radius: 6px;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    /* PLAYFIELD / WARUNG STAGE */
+    #stage {
+      position: relative;
+      flex: 1;
+      min-height: 220px;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 60%, #334155 60%, #1e293b 100%);
+      transition: background 1.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    .stars {
+      position: absolute;
+      inset: 0 0 40% 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 80px 70px, #fde68a, transparent),
+        radial-gradient(2px 2px at 160px 40px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 260px 60px, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 340px 25px, #fde68a, transparent);
+      opacity: 0;
+      transition: opacity 1s;
+      pointer-events: none;
+    }
+    .phase-malam .stars, .phase-dinihari .stars { opacity: 0.9; }
+
+    .warung-roof {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--cream);
+      border: 3px solid var(--wood);
+      border-radius: 12px;
+      padding: 4px 14px;
+      text-align: center;
+      box-shadow: 0 0 22px var(--warung-glow), 0 4px 0 var(--wood);
+      z-index: 5;
+      white-space: nowrap;
+    }
+    .warung-roof .title {
+      font-weight: 900;
+      font-size: 13px;
+      color: var(--red);
+      letter-spacing: 0.5px;
+    }
+    .warung-roof .sub {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--wood);
+      background: var(--gold);
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 99px;
+      margin-top: 1px;
+    }
+
+    #customers {
+      position: relative;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      padding: 0 8px 6px;
+      gap: 6px;
+      z-index: 10;
+      height: 185px;
+    }
+
+    .cust-slot {
+      flex: 1;
+      max-width: 155px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: popIn 0.28s cubic-bezier(.17,.67,.35,1.25);
+    }
+
+    @keyframes popIn {
+      from { transform: translateY(25px) scale(0.8); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .bubble {
+      position: relative;
+      width: 100%;
+      background: var(--cream);
+      border: 2.5px solid var(--wood);
+      border-radius: 14px;
+      padding: 6px 6px 5px;
+      box-shadow: 0 3px 0 rgba(74,46,25,0.4);
+      margin-bottom: 6px;
+    }
+    .bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 7px 0;
+      border-style: solid;
+      border-color: var(--wood) transparent transparent;
+    }
+
+    .cust-name {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--red);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cust-quote {
+      font-size: 9.5px;
+      color: #475569;
+      margin: 2px 0 4px;
+      line-height: 1.15;
+      font-style: italic;
+    }
+
+    .order-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      justify-content: center;
+    }
+
+    .order-chip {
+      background: #fff;
+      border: 1.5px solid var(--wood);
+      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      padding: 2px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+    }
+    .order-chip.done {
+      background: #d1fae5;
+      border-color: var(--green);
+      opacity: 0.5;
+    }
+
+    .patience-bg {
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .patience-fill {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.2s linear, background 0.2s;
+    }
+
+    .avatar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+    }
+    .avatar-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--cream);
+      border: 3px solid var(--wood);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+      transition: transform 0.1s;
+    }
+    .cust-slot.selected .avatar-circle {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(247,185,40,0.6), 0 4px 0 var(--wood);
+      transform: scale(1.06);
+    }
+
+    .counter {
+      height: 36px;
+      background: linear-gradient(180deg, #9a6035 0%, #6b3e1f 100%);
+      border-top: 4px solid #c98a55;
+      border-bottom: 3px solid var(--wood);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      color: var(--cream);
+      font-size: 11px;
+      font-weight: 800;
+      z-index: 12;
+    }
+    .cak-mad-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .helper-badge {
+      font-size: 10px;
+      background: rgba(255,255,255,0.18);
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+
+    #blackout {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s;
+      z-index: 18;
+      background: radial-gradient(circle 85px at var(--fx, 50%) var(--fy, 50%), transparent 0%, rgba(0,0,0,0.93) 100%);
+    }
+    #blackout.active { opacity: 1; }
+
+    .float-txt {
+      position: absolute;
+      font-weight: 900;
+      font-size: 16px;
+      pointer-events: none;
+      z-index: 40;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      animation: floatUp 0.9s ease-out forwards;
+    }
+    @keyframes floatUp {
+      from { transform: translateY(0) scale(1); opacity: 1; }
+      to { transform: translateY(-48px) scale(1.1); opacity: 0; }
+    }
+
+    /* BOTTOM SHELF PANEL */
+    #panel {
+      background: var(--cream-dark);
+      border-top: 3px solid var(--wood);
+      padding: 8px 8px calc(env(safe-area-inset-bottom, 6px) + 6px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .grid-items {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .item-btn {
+      position: relative;
+      background: var(--cream);
+      border: 2.5px solid var(--wood);
+      border-bottom-width: 4px;
+      border-radius: 12px;
+      padding: 6px 2px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s;
+      min-height: 76px;
+    }
+    .item-btn:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+    .item-btn.out {
+      background: #e2e8f0;
+      border-color: #64748b;
+      opacity: 0.9;
+    }
+    .item-btn.restock-mode {
+      background: #fef3c7;
+      border-color: var(--gold-dark);
+    }
+
+    .item-icon {
+      font-size: 26px;
+      line-height: 1.1;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .item-name { font-size: 9.5px; font-weight: 800; color: var(--wood); margin-top: 2px; text-align: center; line-height: 1.05; }
+    .item-price { font-size: 9px; font-weight: 700; color: var(--green-dark); }
+    .item-stock {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      background: var(--wood);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 99px;
+      border: 1.5px solid #fff;
+    }
+    .item-btn.out .item-stock { background: var(--red); }
+
+    .action-strip {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .act-btn {
+      border: 2.5px solid var(--wood);
+      border-bottom-width: 4px;
+      border-radius: 10px;
+      padding: 7px 4px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: #fff;
+      color: var(--wood);
+    }
+    .act-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .act-btn.active { background: var(--gold); }
+    .act-btn.coffee { background: #fed7aa; }
+    .act-btn.shop { background: #bbf7d0; }
+
+    /* MODALS */
+    .modal-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      backdrop-filter: blur(2px);
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--cream);
+      border: 4px solid var(--wood);
+      border-radius: 20px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--red);
+      margin: 0 0 6px;
+    }
+    .modal-desc {
+      font-size: 12.5px;
+      color: #475569;
+      margin: 0 0 12px;
+      line-height: 1.4;
+    }
+
+    .btn-primary, .btn-gold, .btn-red {
+      width: 100%;
+      border: 3px solid var(--wood);
+      border-bottom-width: 5px;
+      border-radius: 14px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary { background: var(--green); color: #fff; font-size: 14px; padding: 11px; }
+    .btn-gold { background: var(--gold); color: var(--wood); }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-primary:active, .btn-gold:active, .btn-red:active { transform: translateY(2px); border-bottom-width: 3px; }
+
+    #splash {
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #3f2817 100%);
+      color: #fff;
+      z-index: 60;
+    }
+    .splash-logo {
+      font-size: 30px;
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 4px 0 var(--red), 0 6px 0 var(--wood);
+      line-height: 1.08;
+      margin-bottom: 6px;
+    }
+    .splash-badge {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 99px;
+      border: 2px solid #fff;
+      margin-bottom: 14px;
+    }
+    .splash-chars {
+      font-size: 44px;
+      margin: 10px 0 14px;
+      letter-spacing: 5px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .calc-opt {
+      background: #fff;
+      border: 2.5px solid var(--wood);
+      border-bottom-width: 4px;
+      border-radius: 12px;
+      padding: 12px 6px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--wood);
+      cursor: pointer;
+    }
+
+    .cert-box {
+      background: #fffdf5;
+      border: 3px double var(--wood);
+      border-radius: 12px;
+      padding: 12px;
+      position: relative;
+      text-align: left;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .cert-stamp {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 2px solid var(--red);
+      color: var(--red);
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transform: rotate(-10deg);
+    }
+    .cert-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .upg-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border: 2px solid var(--wood);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      text-align: left;
+      gap: 8px;
+    }
+    .upg-info { font-size: 11px; }
+    .upg-info b { font-size: 12.5px; color: var(--wood); display: block; }
+    .upg-buy {
+      background: var(--green);
+      color: #fff;
+      border: 2px solid var(--wood);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 900;
+      font-size: 11px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .upg-buy:disabled { background: #94a3b8; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div id="app" class="phase-pagi">
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-row">
+        <div class="badge-time" id="hud-time">☀️ H1 • 06:00</div>
+        <div class="stats-mid">
+          <div class="cash-pill" id="hud-cash">Rp 150.000</div>
+          <div class="rep-pill" id="hud-rep">⭐ 4.5</div>
+        </div>
+        <div class="hud-btns">
+          <button class="icon-btn" id="btn-sound" title="Suara">🔊</button>
+          <button class="icon-btn" id="btn-menu" title="Menu">☰</button>
+        </div>
+      </div>
+      <div class="stamina-wrap">
+        <div class="stamina-label">Kewarasan:</div>
+        <div class="stamina-bar-bg">
+          <div class="stamina-bar-fill" id="stamina-fill"></div>
+        </div>
+        <button class="mini-ad-btn" id="btn-ad-stamina">+50% AD</button>
+      </div>
+    </div>
+
+    <!-- STAGE / WARUNG -->
+    <div id="stage">
+      <div class="stars"></div>
+      <div class="warung-roof">
+        <div class="title">WARUNG MADURA</div>
+        <div class="sub">BUKA 24 JAM • KIAMAT TUTUP SETENGAH</div>
+      </div>
+
+      <div id="customers"></div>
+
+      <div class="counter">
+        <div class="cak-mad-badge">
+          <img src="assets/cak_mad.png" class="cak-mad-avatar" alt="" onerror="this.outerHTML='<span>🧔🏻</span>'">
+          <span>Cak Mad</span>
+          <span id="phase-label" style="color:#fde68a; font-size:9.5px;">(PAGI)</span>
+        </div>
+        <div class="helper-badge" id="helper-status">👩🏻 Mbo': Standby</div>
+      </div>
+
+      <div id="blackout"></div>
+    </div>
+
+    <!-- BOTTOM PANEL (THUMB ZONE) -->
+    <div id="panel">
+      <div class="grid-items" id="items-grid"></div>
+      <div class="action-strip">
+        <button class="act-btn" id="btn-restock-mode">🔄 Mode Restock</button>
+        <button class="act-btn coffee" id="btn-coffee">☕ Kopi (-5rb)</button>
+        <button class="act-btn shop" id="btn-shop">🛒 Upgrade</button>
+      </div>
+    </div>
+
+    <!-- SPLASH SCREEN -->
+    <div class="modal-bg open" id="splash">
+      <div style="text-align:center; width:100%; max-width:320px;">
+        <div class="splash-logo">WARUNG<br>MADURA<br><span style="font-size:20px;color:#fff;">SIMULATOR</span></div>
+        <div class="splash-badge">BUKA 24 JAM!</div>
+        <div class="splash-chars">🧔🏻👩🏻🛵🧑🏻👴🏻</div>
+        <p style="font-size:12.5px; color:#cbd5e1; margin:0 0 16px; line-height:1.4;">
+          Layani warga dari pagi sampai <b>jam 03:00 chaos</b>! Hitung kembalian, jaga stok, tagih utang Mas Agus & hadapi mati lampu.
+        </p>
+        <button class="btn-gold" id="btn-start" style="font-size:16px; padding:13px;">▶️ BUKA WARUNG SEKARANG</button>
+        <button class="btn-primary" id="btn-install-pwa" style="display:none; background:#0284c7; font-size:12px; padding:9px; margin-top:8px;">📲 Install ke Layar HP (PWA)</button>
+        <button class="btn-primary" id="btn-reset-save" style="background:#334155; font-size:11px; padding:8px; margin-top:8px;">🗑️ Reset Save Data</button>
+        <p style="font-size:10px; color:#94a3b8; margin-top:12px;">Mobile-First PWA • Auto-Save LocalStorage</p>
+      </div>
+    </div>
+
+    <!-- EVENT / DIALOG MODAL -->
+    <div class="modal-bg" id="modal-event">
+      <div class="modal-card">
+        <div style="font-size:44px;" id="ev-emoji">🧑🏻</div>
+        <h3 class="modal-title" id="ev-title">Event Warga!</h3>
+        <p class="modal-desc" id="ev-desc">Deskripsi event...</p>
+        <div id="ev-actions"></div>
+      </div>
+    </div>
+
+    <!-- CHANGE CALCULATOR MINI-GAME MODAL -->
+    <div class="modal-bg" id="modal-calc">
+      <div class="modal-card">
+        <div style="font-size:34px;">🧮</div>
+        <h3 class="modal-title">Hitung Kembalian!</h3>
+        <p class="modal-desc" id="calc-desc"></p>
+        <div class="calc-grid" id="calc-options"></div>
+      </div>
+    </div>
+
+    <!-- UPGRADE SHOP MODAL -->
+    <div class="modal-bg" id="modal-shop">
+      <div class="modal-card">
+        <h3 class="modal-title">🛒 Upgrade Warung</h3>
+        <p class="modal-desc">Pakai kas warung untuk mempermudah shift 24 jam!</p>
+        <div id="shop-list"></div>
+        <button class="btn-primary" onclick="closeModal('modal-shop')">Tutup & Lanjut Jualan</button>
+      </div>
+    </div>
+
+    <!-- PAUSE / MENU MODAL -->
+    <div class="modal-bg" id="modal-menu">
+      <div class="modal-card">
+        <h3 class="modal-title">⚙️ Menu Warung</h3>
+        <p class="modal-desc" id="menu-stats"></p>
+        <button class="btn-primary" onclick="closeModal('modal-menu')">▶️ Lanjutkan</button>
+        <button class="btn-gold" id="btn-debt-book">📒 Tagih Utang Mas Agus (<span id="menu-debt-amt">Rp 0</span>)</button>
+        <button class="btn-gold" id="btn-saweria">☕ Traktir Kopi Dev (Saweria/Trakteer)</button>
+        <button class="btn-red" onclick="forceNextDay()">⏩ Akhiri Hari (Lihat Sertifikat)</button>
+      </div>
+    </div>
+
+    <!-- END OF DAY CERTIFICATE MODAL -->
+    <div class="modal-bg" id="modal-cert">
+      <div class="modal-card">
+        <h3 class="modal-title">🏆 Sertifikat Kinerja Warung</h3>
+        <div class="cert-box">
+          <div class="cert-stamp">SAH 24 JAM</div>
+          <div style="font-weight:900; color:var(--wood); margin-bottom:6px;" id="cert-day">HARI KE-1</div>
+          <div class="cert-row"><span>Omzet Hari Ini</span><b id="cert-omzet">Rp 0</b></div>
+          <div class="cert-row"><span>Pelanggan Terlayani</span><b id="cert-served">0 orang</b></div>
+          <div class="cert-row"><span>Utang Belum Dibayar</span><b id="cert-debt">Rp 0</b></div>
+          <div class="cert-row"><span>Reputasi Warga</span><b id="cert-rep">⭐ 4.5</b></div>
+          <div style="margin-top:8px; text-align:center; background:var(--cream-dark); padding:6px; border-radius:8px;">
+            <div style="font-size:9px; color:#64748b; font-weight:800;">GELAR CAK MAD:</div>
+            <div style="font-size:13px; font-weight:900; color:var(--red);" id="cert-rank">Juragan Anti-Ngantuk</div>
+          </div>
+        </div>
+        <button class="btn-gold" id="btn-double-ad">📺 Gandakan Omzet 2x (Rewarded Ad)</button>
+        <button class="btn-primary" id="btn-share-cert">📤 Bagikan ke WA / TikTok</button>
+        <button class="btn-red" id="btn-next-day">☀️ Mulai Hari Baru</button>
+      </div>
+    </div>
+
+    <!-- SIMULATED AD OVERLAY -->
+    <div class="modal-bg" id="modal-ad">
+      <div class="modal-card" style="background:#0f172a; color:#fff; border-color:var(--gold);">
+        <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">[SLOT IKLAN MONETISASI]</div>
+        <h3 class="modal-title" style="color:var(--gold);" id="ad-title">Menayangkan Iklan...</h3>
+        <p class="modal-desc" style="color:#cbd5e1;" id="ad-desc">Hook siap dihubungkan ke Adsterra / Monetag / AdSense.</p>
+        <div style="font-size:28px; font-weight:900; margin:12px 0;" id="ad-timer">2</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =============================================
+    // PWA REGISTRATION (MANIFEST + SERVICE WORKER)
+    // =============================================
+    let deferredPrompt = null;
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('btn-install-pwa');
+      if (btn) btn.style.display = 'block';
+    });
+    document.getElementById('btn-install-pwa').onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('btn-install-pwa').style.display = 'none';
+    };
+
+    // =============================================
+    // WEB AUDIO API SYNTHESIZER
+    // =============================================
+    let audioCtx = null;
+    let soundOn = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type = 'sine', dur = 0.12, vol = 0.12, delay = 0) {
+      if (!soundOn || !audioCtx) return;
+      const t = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+
+    const SFX = {
+      click: () => playTone(520, 'triangle', 0.06, 0.09),
+      kaching: () => {
+        playTone(987, 'sine', 0.09, 0.12, 0);
+        playTone(1318, 'sine', 0.22, 0.14, 0.08);
+      },
+      bell: () => {
+        playTone(880, 'triangle', 0.15, 0.08, 0);
+        playTone(1174, 'triangle', 0.18, 0.06, 0.06);
+      },
+      error: () => {
+        playTone(220, 'sawtooth', 0.15, 0.1, 0);
+        playTone(165, 'sawtooth', 0.2, 0.1, 0.1);
+      },
+      siren: () => {
+        playTone(620, 'square', 0.18, 0.06, 0);
+        playTone(880, 'square', 0.18, 0.06, 0.18);
+      },
+      coffee: () => {
+        playTone(340, 'sine', 0.1, 0.08, 0);
+        playTone(540, 'sine', 0.14, 0.1, 0.1);
+      }
+    };
+
+    // =============================================
+    // DATA BARANG & KARAKTER (IMAGE + FALLBACK EMOJI)
+    // =============================================
+    const ITEMS_DEF = [
+      { id: 'bensin', icon: '⛽', img: 'assets/bensin.png', name: 'Bensin', price: 12000, restockCost: 45000, pack: 5 },
+      { id: 'rokok', icon: '🚬', img: 'assets/rokok.png', name: 'Rokok/Obat', price: 5000, restockCost: 15000, pack: 5 },
+      { id: 'gas', icon: '🟢', img: 'assets/gas.png', name: 'Gas 3kg', price: 22000, restockCost: 85000, pack: 5 },
+      { id: 'beras', icon: '🌾', img: 'assets/beras.png', name: 'Beras/Minyak', price: 16000, restockCost: 60000, pack: 5 },
+      { id: 'mie', icon: '🍜', img: 'assets/mie.png', name: 'Mi Instan', price: 4000, restockCost: 12000, pack: 5 },
+      { id: 'kopi', icon: '☕', img: 'assets/kopi.png', name: 'Kopi Sachet', price: 3000, restockCost: 7500, pack: 5 },
+      { id: 'galon', icon: '🧊', img: 'assets/galon.png', name: 'Minum/Galon', price: 6000, restockCost: 20000, pack: 5 },
+      { id: 'gorengan', icon: '🥟', img: 'assets/gorengan.png', name: 'Gorengan', price: 2000, restockCost: 5000, pack: 5 }
+    ];
+
+    const CHARS = [
+      {
+        name: 'Bang Oding', emoji: '🛵', img: 'assets/bang_oding.png', weight: ['bensin', 'rokok', 'kopi'],
+        quotes: ['Cepet Cak, orderan masuk!', 'Seliter aja, buru-buru!', 'Rokok sebatang + kopi ya!']
+      },
+      {
+        name: 'Mas Agus', emoji: '🧑🏻', img: 'assets/mas_agus.png', weight: ['kopi', 'gorengan', 'mie', 'rokok'],
+        quotes: ['Begadang ronda nih Cak!', 'Es teh / gorengan campur!', 'Bisa ngutang dulu gak?']
+      },
+      {
+        name: 'Pak RT', emoji: '👴🏻', img: 'assets/pak_rt.png', weight: ['gas', 'beras', 'galon', 'kopi'],
+        quotes: ['Warung aman ya Cak?', 'Gas 3kg masih ada kan?', 'Titip kopi buat pos kamling.']
+      },
+      {
+        name: 'Bu Siti', emoji: '👩🏻', img: 'assets/mbo_mariyah.png', weight: ['beras', 'gas', 'mie', 'galon'],
+        quotes: ['Masak buru-buru Cak!', 'Minyak sama beras ya.', 'Gasnya jangan mahal-mahal.']
+      }
+    ];
+
+    const UPGRADES_DEF = [
+      { id: 'mbo', name: "Bantuan Mbo' Mariyah", desc: 'Auto-restock barang yang habis setiap 10 detik (modal tetap dipotong).', cost: 120000 },
+      { id: 'neon', name: 'Lampu Neon Super Terang', desc: 'Menambah kesabaran pelanggan +30% saat malam & dini hari.', cost: 180000 },
+      { id: 'kalkulator', name: 'Kalkulator Sultan', desc: 'Bonus tip Rp 2.000 setiap melayani pelanggan dengan cepat.', cost: 250000 }
+    ];
+
+    function renderVisual(imgPath, fallbackEmoji) {
+      return `<img src="${imgPath}" class="asset-img" alt="" onerror="this.outerHTML='<span>${fallbackEmoji}</span>'">`;
+    }
+
+    // =============================================
+    // GAME STATE & LOCALSTORAGE
+    // =============================================
+    const SAVE_KEY = 'warung_madura_save_v2';
+
+    let state = {
+      day: 1,
+      cash: 150000,
+      rep: 4.5,
+      debt: 0,
+      upgrades: { mbo: false, neon: false, kalkulator: false },
+      stock: { bensin: 5, rokok: 6, gas: 4, beras: 4, mie: 7, kopi: 8, galon: 6, gorengan: 8 }
+    };
+
+    let minutes = 360;
+    let stamina = 100;
+    let dayOmzet = 0;
+    let dayServed = 0;
+    let customers = [];
+    let selectedCustId = null;
+    let restockMode = false;
+    let running = false;
+    let paused = false;
+    let doubleAdUsed = false;
+    let blackoutTimer = 0;
+    let spawnTimer = 2;
+    let mboTimer = 0;
+    let eventCooldown = 18;
+    let lastTick = 0;
+    let custIdSeq = 1;
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function fmtRp(n) {
+      return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    }
+
+    // =============================================
+    // MONETIZATION HOOKS
+    // =============================================
+    function showRewardedAd(reason, onReward) {
+      paused = true;
+      const modal = document.getElementById('modal-ad');
+      document.getElementById('ad-title').textContent = 'Rewarded Video Ad';
+      document.getElementById('ad-desc').textContent = `Hook: showRewardedAd('${reason}')`;
+      const timerEl = document.getElementById('ad-timer');
+      modal.classList.add('open');
+      let t = 2;
+      timerEl.textContent = t;
+      const iv = setInterval(() => {
+        t--;
+        if (t <= 0) {
+          clearInterval(iv);
+          modal.classList.remove('open');
+          paused = false;
+          if (onReward) onReward();
+        } else {
+          timerEl.textContent = t;
+        }
+      }, 800);
+    }
+
+    function showInterstitialAd(onDone) {
+      paused = true;
+      const modal = document.getElementById('modal-ad');
+      document.getElementById('ad-title').textContent = 'Interstitial Ad (Ganti Hari)';
+      document.getElementById('ad-desc').textContent = "Hook: showInterstitialAd('next_day')";
+      const timerEl = document.getElementById('ad-timer');
+      modal.classList.add('open');
+      let t = 2;
+      timerEl.textContent = t;
+      const iv = setInterval(() => {
+        t--;
+        if (t <= 0) {
+          clearInterval(iv);
+          modal.classList.remove('open');
+          paused = false;
+          if (onDone) onDone();
+        } else {
+          timerEl.textContent = t;
+        }
+      }, 700);
+    }
+
+    // =============================================
+    // UI RENDERING
+    // =============================================
+    function getPhaseInfo(min) {
+      const h = Math.floor(min / 60) % 24;
+      if (h >= 6 && h < 11) return { key: 'pagi', label: 'PAGI', icon: '☀️', chaos: 1 };
+      if (h >= 11 && h < 16) return { key: 'siang', label: 'SIANG', icon: '🌤️', chaos: 1.1 };
+      if (h >= 16 && h < 20) return { key: 'sore', label: 'SORE', icon: '🌆', chaos: 1.2 };
+      if (h >= 20 || h < 2) return { key: 'malam', label: 'MALAM', icon: '🌙', chaos: 1.35 };
+      return { key: 'dinihari', label: 'CHAOS 03:00', icon: '🚨', chaos: 1.65 };
+    }
+
+    function renderHUD() {
+      const h = String(Math.floor(minutes / 60) % 24).padStart(2, '0');
+      const m = String(Math.floor(minutes % 60)).padStart(2, '0');
+      const p = getPhaseInfo(minutes);
+      document.getElementById('hud-time').textContent = `${p.icon} H${state.day} • ${h}:${m}`;
+      document.getElementById('hud-cash').textContent = fmtRp(state.cash);
+      document.getElementById('hud-rep').textContent = `⭐ ${state.rep.toFixed(1)}`;
+      document.getElementById('phase-label').textContent = `(${p.label})`;
+
+      document.getElementById('app').className = `phase-${p.key}`;
+
+      const fill = document.getElementById('stamina-fill');
+      fill.style.width = `${Math.max(0, Math.min(100, stamina))}%`;
+      if (stamina > 55) fill.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+      else if (stamina > 25) fill.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
+      else fill.style.background = 'linear-gradient(90deg, #ef4444, #dc2626)';
+
+      document.getElementById('helper-status').textContent = state.upgrades.mbo ? "👩🏻 Mbo': Auto-Restock ON" : "👩🏻 Mbo': Standby";
+    }
+
+    function renderItems() {
+      const grid = document.getElementById('items-grid');
+      grid.innerHTML = '';
+      ITEMS_DEF.forEach(item => {
+        const qty = state.stock[item.id] || 0;
+        const btn = document.createElement('button');
+        btn.className = 'item-btn' + (qty <= 0 ? ' out' : '') + (restockMode ? ' restock-mode' : '');
+        btn.innerHTML = `
+          <div class="item-stock">${qty <= 0 ? '0!' : 'x' + qty}</div>
+          <div class="item-icon">${restockMode ? '🔄' : renderVisual(item.img, item.icon)}</div>
+          <div class="item-name">${item.name}</div>
+          <div class="item-price">${restockMode ? '-' + (item.restockCost/1000) + 'rb' : (item.price/1000) + 'rb'}</div>
+        `;
+        btn.onclick = () => onItemTap(item);
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderCustomers() {
+      const wrap = document.getElementById('customers');
+      wrap.innerHTML = '';
+      customers.forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'cust-slot' + (c.id === selectedCustId ? ' selected' : '');
+        const pct = Math.max(0, (c.patience / c.maxPatience) * 100);
+        const pColor = pct > 50 ? '#10b981' : (pct > 25 ? '#f59e0b' : '#ef4444');
+        const chips = c.orders.map(o => {
+          const def = ITEMS_DEF.find(x => x.id === o.id);
+          return `<span class="order-chip ${o.done ? 'done' : ''}">${renderVisual(def.img, def.icon)}</span>`;
+        }).join('');
+        div.innerHTML = `
+          <div class="bubble">
+            <div class="cust-name"><span>${c.name}</span><span>${c.bigBill ? '💵100rb' : ''}</span></div>
+            <div class="cust-quote">"${c.quote}"</div>
+            <div class="order-chips">${chips}</div>
+            <div class="patience-bg"><div class="patience-fill" style="width:${pct}%; background:${pColor}"></div></div>
+          </div>
+          <div class="avatar-wrap">
+            <div class="avatar-circle">${renderVisual(c.img, c.emoji)}</div>
+          </div>
+        `;
+        div.onclick = () => {
+          SFX.click();
+          selectedCustId = c.id;
+          renderCustomers();
+        };
+        wrap.appendChild(div);
+      });
+    }
+
+    function floatText(txt, color = '#6ee7b7', xPct = 50, yPct = 45) {
+      const stage = document.getElementById('stage');
+      const el = document.createElement('div');
+      el.className = 'float-txt';
+      el.textContent = txt;
+      el.style.color = color;
+      el.style.left = `${xPct}%`;
+      el.style.top = `${yPct}%`;
+      el.style.transform = 'translateX(-50%)';
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    // =============================================
+    // CORE GAMEPLAY LOGIC
+    // =============================================
+    function spawnCustomer() {
+      if (customers.length >= 2) return;
+      const char = CHARS[Math.floor(Math.random() * CHARS.length)];
+      const phase = getPhaseInfo(minutes);
+      const count = (phase.key === 'dinihari' || Math.random() < 0.45) ? 2 : 1;
+      const orders = [];
+      for (let i = 0; i < count; i++) {
+        const pool = Math.random() < 0.7 ? char.weight : ITEMS_DEF.map(x => x.id);
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        orders.push({ id: pick, done: false });
+      }
+      const maxPat = (state.upgrades.neon ? 28 : 22) / (phase.chaos * 0.85);
+      const c = {
+        id: custIdSeq++,
+        name: char.name,
+        emoji: char.emoji,
+        img: char.img,
+        quote: char.quotes[Math.floor(Math.random() * char.quotes.length)],
+        orders,
+        patience: maxPat,
+        maxPatience: maxPat,
+        bigBill: Math.random() < 0.28
+      };
+      customers.push(c);
+      if (!selectedCustId) selectedCustId = c.id;
+      SFX.bell();
+      renderCustomers();
+    }
+
+    function onItemTap(item) {
+      initAudio();
+      if (restockMode || (state.stock[item.id] || 0) <= 0) {
+        if (state.cash >= item.restockCost) {
+          state.cash -= item.restockCost;
+          state.stock[item.id] = (state.stock[item.id] || 0) + item.pack;
+          SFX.kaching();
+          floatText(`+${item.pack} ${item.name}`, '#fde68a', 50, 68);
+          renderItems();
+          renderHUD();
+          saveGame();
+        } else {
+          SFX.error();
+          floatText('Kas kurang buat restock!', '#f87171', 50, 62);
+        }
+        return;
+      }
+
+      const target = customers.find(c => c.id === selectedCustId) || customers[0];
+      if (!target) {
+        SFX.click();
+        floatText('Belum ada pembeli', '#cbd5e1', 50, 50);
+        return;
+      }
+
+      const order = target.orders.find(o => o.id === item.id && !o.done);
+      if (!order) {
+        SFX.error();
+        stamina = Math.max(0, stamina - 2);
+        floatText('Salah barang!', '#f87171', 50, 48);
+        return;
+      }
+
+      order.done = true;
+      state.stock[item.id]--;
+      SFX.click();
+      renderItems();
+      renderCustomers();
+
+      if (target.orders.every(o => o.done)) {
+        let total = target.orders.reduce((s, o) => s + ITEMS_DEF.find(x => x.id === o.id).price, 0);
+        if (state.upgrades.kalkulator) total += 2000;
+        if (target.bigBill && total < 100000) {
+          openChangeCalc(target, total);
+        } else {
+          completeCustomer(target, total);
+        }
+      }
+    }
+
+    function completeCustomer(cust, total) {
+      state.cash += total;
+      dayOmzet += total;
+      dayServed++;
+      state.rep = Math.min(5.0, state.rep + 0.05);
+      stamina = Math.max(0, stamina - 3);
+      SFX.kaching();
+      floatText(`+${fmtRp(total)}`, '#6ee7b7', 50, 42);
+      customers = customers.filter(c => c.id !== cust.id);
+      selectedCustId = customers.length ? customers[0].id : null;
+      renderCustomers();
+      renderHUD();
+      saveGame();
+    }
+
+    function openChangeCalc(cust, total) {
+      paused = true;
+      const correct = 100000 - total;
+      document.getElementById('calc-desc').innerHTML = `<b>${cust.name}</b> belanja <b>${fmtRp(total)}</b>,<br>bayar pakai uang <b>Rp 100.000</b>.<br>Berapa kembaliannya?`;
+      const opts = [correct];
+      while (opts.length < 4) {
+        const delta = (Math.floor(Math.random() * 5) - 2) * 2000;
+        const fake = correct + (delta === 0 ? 5000 : delta);
+        if (fake > 0 && !opts.includes(fake)) opts.push(fake);
+      }
+      opts.sort(() => Math.random() - 0.5);
+      const grid = document.getElementById('calc-options');
+      grid.innerHTML = '';
+      opts.forEach(val => {
+        const b = document.createElement('button');
+        b.className = 'calc-opt';
+        b.textContent = fmtRp(val);
+        b.onclick = () => {
+          closeModal('modal-calc');
+          if (val === correct) {
+            completeCustomer(cust, total + 1000);
+          } else {
+            SFX.error();
+            state.rep = Math.max(1.0, state.rep - 0.2);
+            floatText('Salah kembalian! -Rep', '#f87171', 50, 42);
+            completeCustomer(cust, Math.max(0, total - 3000));
+          }
+          paused = false;
+        };
+        grid.appendChild(b);
+      });
+      document.getElementById('modal-calc').classList.add('open');
+    }
+
+    // =============================================
+    // HYPER-LOCAL RANDOM EVENTS & BUKU UTANG
+    // =============================================
+    function triggerRandomEvent() {
+      const r = Math.random();
+      if (r < 0.35) {
+        paused = true;
+        SFX.siren();
+        document.getElementById('ev-emoji').textContent = '🧑🏻';
+        document.getElementById('ev-title').textContent = 'Mas Agus Minta Ngutang!';
+        document.getElementById('ev-desc').textContent = '"Cak, rokok & kopi ngutang dulu ya Rp 15.000, gajian tanggal tua nih!"';
+        document.getElementById('ev-actions').innerHTML = `
+          <button class="btn-primary" id="ev-yes">Boleh (+Reputasi, Catat Utang)</button>
+          <button class="btn-red" id="ev-no">Gak Bisa! (Kas Aman, -Reputasi)</button>
+        `;
+        document.getElementById('ev-yes').onclick = () => {
+          state.debt += 15000;
+          state.rep = Math.min(5.0, state.rep + 0.15);
+          closeModal('modal-event');
+          paused = false;
+          renderHUD();
+          saveGame();
+        };
+        document.getElementById('ev-no').onclick = () => {
+          state.rep = Math.max(1.0, state.rep - 0.2);
+          closeModal('modal-event');
+          paused = false;
+          renderHUD();
+        };
+        document.getElementById('modal-event').classList.add('open');
+      } else if (r < 0.65) {
+        paused = true;
+        SFX.siren();
+        document.getElementById('ev-emoji').textContent = '👴🏻';
+        document.getElementById('ev-title').textContent = 'Pak RT Datang!';
+        document.getElementById('ev-desc').textContent = '"Cak Mad, ada iuran keamanan pos kamling Rp 10.000, ikhlasnya aja!"';
+        document.getElementById('ev-actions').innerHTML = `
+          <button class="btn-primary" id="ev-pay">Bayar Rp 10.000 (+Reputasi)</button>
+          <button class="btn-gold" id="ev-skip">Tunda Besok (-Reputasi)</button>
+        `;
+        document.getElementById('ev-pay').onclick = () => {
+          state.cash = Math.max(0, state.cash - 10000);
+          state.rep = Math.min(5.0, state.rep + 0.2);
+          closeModal('modal-event');
+          paused = false;
+          renderHUD();
+          saveGame();
+        };
+        document.getElementById('ev-skip').onclick = () => {
+          state.rep = Math.max(1.0, state.rep - 0.15);
+          closeModal('modal-event');
+          paused = false;
+          renderHUD();
+        };
+        document.getElementById('modal-event').classList.add('open');
+      } else {
+        SFX.siren();
+        blackoutTimer = 6;
+        document.getElementById('blackout').classList.add('active');
+        floatText('⚡ MATI LAMPU! Geser layar!', '#fde68a', 50, 35);
+      }
+    }
+
+    function openDebtCollector() {
+      if (state.debt <= 0) {
+        alert('Aman Cak! Mas Agus gak punya utang hari ini. 🥳');
+        return;
+      }
+      paused = true;
+      SFX.siren();
+      document.getElementById('ev-emoji').textContent = '📒';
+      document.getElementById('ev-title').textContent = 'Buku Utang Warung!';
+      document.getElementById('ev-desc').innerHTML =
+        `Total utang <b>Mas Agus</b> sekarang: <b style="color:#d94136">${fmtRp(state.debt)}</b>.<br>"Waduh Cak, dompet masih tipis nih..."`;
+
+      document.getElementById('ev-actions').innerHTML = `
+        <button class="btn-primary" id="debt-pay-all">💰 Paksa Lunas (70% berhasil)</button>
+        <button class="btn-gold" id="debt-half">🤝 Cicil 50% Dulu (+Reputasi)</button>
+        <button class="btn-red" id="debt-skip">😤 Ya Sudah, Catat Besok</button>
+      `;
+
+      document.getElementById('debt-pay-all').onclick = () => {
+        closeModal('modal-event');
+        if (Math.random() < 0.7) {
+          const paid = state.debt;
+          state.cash += paid;
+          state.debt = 0;
+          SFX.kaching();
+          floatText(`LUNAS +${fmtRp(paid)}! 🎉`, '#6ee7b7', 50, 42);
+        } else {
+          SFX.error();
+          state.rep = Math.max(1.0, state.rep - 0.1);
+          floatText('Mas Agus kabur pura-pura tidur! -Rep', '#f87171', 50, 42);
+        }
+        paused = false;
+        renderHUD();
+        saveGame();
+      };
+
+      document.getElementById('debt-half').onclick = () => {
+        closeModal('modal-event');
+        const half = Math.round(state.debt / 2);
+        state.cash += half;
+        state.debt -= half;
+        state.rep = Math.min(5.0, state.rep + 0.1);
+        SFX.kaching();
+        floatText(`Dicicil +${fmtRp(half)}`, '#fde68a', 50, 42);
+        paused = false;
+        renderHUD();
+        saveGame();
+      };
+
+      document.getElementById('debt-skip').onclick = () => {
+        closeModal('modal-event');
+        paused = false;
+      };
+
+      document.getElementById('modal-event').classList.add('open');
+    }
+
+    const stageEl = document.getElementById('stage');
+    function updateFlashlight(clientX, clientY) {
+      if (blackoutTimer <= 0) return;
+      const rect = stageEl.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * 100;
+      const y = ((clientY - rect.top) / rect.height) * 100;
+      const bo = document.getElementById('blackout');
+      bo.style.setProperty('--fx', `${x}%`);
+      bo.style.setProperty('--fy', `${y}%`);
+    }
+    stageEl.addEventListener('pointermove', e => updateFlashlight(e.clientX, e.clientY));
+    stageEl.addEventListener('pointerdown', e => updateFlashlight(e.clientX, e.clientY));
+
+    // =============================================
+    // END OF DAY & CERTIFICATE
+    // =============================================
+    function finishDay() {
+      running = false;
+      doubleAdUsed = false;
+      document.getElementById('cert-day').textContent = `HARI KE-${state.day} SELESAI`;
+      document.getElementById('cert-omzet').textContent = fmtRp(dayOmzet);
+      document.getElementById('cert-served').textContent = `${dayServed} orang`;
+      document.getElementById('cert-debt').textContent = fmtRp(state.debt);
+      document.getElementById('cert-rep').textContent = `⭐ ${state.rep.toFixed(1)}`;
+      let rank = 'Pemula Warung';
+      if (dayOmzet >= 250000) rank = 'Juragan Anti-Ngantuk';
+      else if (dayOmzet >= 150000) rank = 'Pahlawan Jam 3 Pagi';
+      else if (state.debt >= 30000) rank = 'Korban Utang Mas Agus';
+      document.getElementById('cert-rank').textContent = rank;
+      document.getElementById('btn-double-ad').disabled = false;
+      document.getElementById('btn-double-ad').textContent = '📺 Gandakan Omzet 2x (Rewarded Ad)';
+      document.getElementById('modal-cert').classList.add('open');
+      saveGame();
+    }
+
+    function forceNextDay() {
+      closeModal('modal-menu');
+      finishDay();
+    }
+
+    // =============================================
+    // MAIN GAME LOOP
+    // =============================================
+    function loop(ts) {
+      if (!lastTick) lastTick = ts;
+      const dt = Math.min(0.1, (ts - lastTick) / 1000);
+      lastTick = ts;
+
+      if (running && !paused) {
+        minutes += dt * 10.3;
+        const p = getPhaseInfo(minutes);
+        stamina = Math.max(0, stamina - dt * (0.45 * p.chaos));
+
+        if (blackoutTimer > 0) {
+          blackoutTimer -= dt;
+          if (blackoutTimer <= 0) {
+            document.getElementById('blackout').classList.remove('active');
+          }
+        }
+
+        spawnTimer -= dt * p.chaos;
+        if (spawnTimer <= 0) {
+          spawnCustomer();
+          spawnTimer = 4.2 + Math.random() * 2.5;
+        }
+
+        let leftAny = false;
+        customers.forEach(c => {
+          c.patience -= dt;
+          if (c.patience <= 0) leftAny = true;
+        });
+        if (leftAny) {
+          customers = customers.filter(c => {
+            if (c.patience <= 0) {
+              SFX.error();
+              state.rep = Math.max(1.0, state.rep - 0.25);
+              floatText(`${c.name} kabur! -Rep`, '#f87171', 50, 40);
+              return false;
+            }
+            return true;
+          });
+          selectedCustId = customers.length ? customers[0].id : null;
+        }
+
+        if (state.upgrades.mbo) {
+          mboTimer += dt;
+          if (mboTimer >= 10) {
+            mboTimer = 0;
+            const low = ITEMS_DEF.find(it => (state.stock[it.id] || 0) <= 0 && state.cash >= it.restockCost);
+            if (low) {
+              state.cash -= low.restockCost;
+              state.stock[low.id] = low.pack;
+              floatText(`Mbo' restock ${low.name}`, '#fde68a', 50, 65);
+              renderItems();
+            }
+          }
+        }
+
+        eventCooldown -= dt;
+        if (eventCooldown <= 0 && customers.length > 0) {
+          eventCooldown = 26 + Math.random() * 14;
+          triggerRandomEvent();
+        }
+
+        if (minutes >= 1800) {
+          finishDay();
+        }
+
+        renderHUD();
+        renderCustomers();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // =============================================
+    // MODAL & BUTTON WIRING
+    // =============================================
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    document.getElementById('btn-start').onclick = () => {
+      initAudio();
+      SFX.bell();
+      closeModal('splash');
+      running = true;
+      paused = false;
+      spawnCustomer();
+      requestAnimationFrame(loop);
+    };
+
+    document.getElementById('btn-reset-save').onclick = () => {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    };
+
+    document.getElementById('btn-sound').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔊' : '🔇';
+    };
+
+    document.getElementById('btn-restock-mode').onclick = (e) => {
+      SFX.click();
+      restockMode = !restockMode;
+      e.target.classList.toggle('active', restockMode);
+      renderItems();
+    };
+
+    document.getElementById('btn-coffee').onclick = () => {
+      initAudio();
+      if (state.cash >= 5000) {
+        state.cash -= 5000;
+        stamina = Math.min(100, stamina + 35);
+        SFX.coffee();
+        floatText('+35% Kewarasan ☕', '#fde68a', 50, 58);
+        renderHUD();
+      } else {
+        SFX.error();
+        floatText('Kas kurang buat kopi!', '#f87171', 50, 58);
+      }
+    };
+
+    document.getElementById('btn-ad-stamina').onclick = () => {
+      showRewardedAd('refill_stamina', () => {
+        stamina = Math.min(100, stamina + 50);
+        floatText('+50% Kewarasan (Ad)!', '#6ee7b7', 50, 50);
+        renderHUD();
+      });
+    };
+
+    document.getElementById('btn-shop').onclick = () => {
+      paused = true;
+      const list = document.getElementById('shop-list');
+      list.innerHTML = '';
+      UPGRADES_DEF.forEach(u => {
+        const owned = state.upgrades[u.id];
+        const row = document.createElement('div');
+        row.className = 'upg-item';
+        row.innerHTML = `
+          <div class="upg-info"><b>${u.name}</b>${u.desc}</div>
+          <button class="upg-buy" ${owned || state.cash < u.cost ? 'disabled' : ''}>${owned ? 'DIMILIKI' : fmtRp(u.cost)}</button>
+        `;
+        row.querySelector('button').onclick = () => {
+          if (!owned && state.cash >= u.cost) {
+            state.cash -= u.cost;
+            state.upgrades[u.id] = true;
+            SFX.kaching();
+            saveGame();
+            renderHUD();
+            document.getElementById('btn-shop').click();
+          }
+        };
+        list.appendChild(row);
+      });
+      document.getElementById('modal-shop').classList.add('open');
+    };
+
+    document.getElementById('btn-menu').onclick = () => {
+      paused = true;
+      document.getElementById('menu-stats').innerHTML = `Hari ke-${state.day} • Kas: <b>${fmtRp(state.cash)}</b><br>Total Utang Warga: <b>${fmtRp(state.debt)}</b>`;
+      document.getElementById('menu-debt-amt').textContent = fmtRp(state.debt);
+      document.getElementById('modal-menu').classList.add('open');
+    };
+
+    document.getElementById('btn-debt-book').onclick = () => {
+      closeModal('modal-menu');
+      openDebtCollector();
+    };
+
+    document.getElementById('btn-saweria').onclick = () => {
+      alert('Hook Dukungan: Arahkan ke link Saweria / Trakteer kamu di sini!');
+    };
+
+    document.getElementById('btn-double-ad').onclick = (e) => {
+      if (doubleAdUsed) return;
+      showRewardedAd('double_income', () => {
+        doubleAdUsed = true;
+        state.cash += dayOmzet;
+        dayOmzet *= 2;
+        document.getElementById('cert-omzet').textContent = fmtRp(dayOmzet) + ' (2x!)';
+        e.target.disabled = true;
+        e.target.textContent = '✅ Omzet Sudah Digandakan!';
+        saveGame();
+      });
+    };
+
+    document.getElementById('btn-share-cert').onclick = () => {
+      const txt = `Warung Madura Simulator (Hari ${state.day})!\nOmzet: ${fmtRp(dayOmzet)}\nTerlayani: ${dayServed} orang\nGelar: ${document.getElementById('cert-rank').textContent}\nBuka 24 Jam, Kiamat Tutup Setengah!`;
+      if (navigator.share) {
+        navigator.share({ title: 'Sertifikat Warung Madura', text: txt }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(() => alert('Hasil sertifikat disalin! Siap paste ke WA/TikTok.'));
+      } else {
+        alert(txt);
+      }
+    };
+
+    document.getElementById('btn-next-day').onclick = () => {
+      closeModal('modal-cert');
+      showInterstitialAd(() => {
+        state.day++;
+        minutes = 360;
+        stamina = 100;
+        dayOmzet = 0;
+        dayServed = 0;
+        customers = [];
+        selectedCustId = null;
+        running = true;
+        paused = false;
+        saveGame();
+        renderHUD();
+        renderCustomers();
+        spawnCustomer();
+        if (state.debt > 0) {
+          setTimeout(openDebtCollector, 1200);
+        }
+      });
+    };
+
+    loadSave();
+    renderHUD();
+    renderItems();
+  </script>
+</body>
+</html>

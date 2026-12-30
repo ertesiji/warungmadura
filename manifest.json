@@ -1,0 +1,22 @@
+{
+  "name": "Warung Madura Simulator: Buka 24 Jam!",
+  "short_name": "Warung Madura",
+  "description": "Game simulator warung 24 jam hiper-lokal Indonesia. Layani warga, jaga stok, tagih utang Mas Agus!",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#132035",
+  "theme_color": "#132035",
+  "icons": [
+    {
+      "src": "assets/cak_mad.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/cak_mad.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
